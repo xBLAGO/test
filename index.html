@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BLAGO</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg:         #F7F5F0;
+    --surface:    #FFFFFF;
+    --border:     #E8E3DA;
+    --user-bg:    #2F80ED;
+    --user-text:  #FFFFFF;
+    --ai-bg:      #EDE8DF;
+    --ai-text:    #2C2C2C;
+    --accent:     #2F80ED;
+    --muted:      #A09890;
+    --green:      #6FCF97;
+    --radius:     18px;
+    --radius-sm:  10px;
+    --font:       -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  }
+
+  /* Dark theme (Telegram dark mode) */
+  [data-theme="dark"] {
+    --bg:       #1C1C1E;
+    --surface:  #2C2C2E;
+    --border:   #3A3A3C;
+    --ai-bg:    #3A3938;
+    --ai-text:  #F2F2F7;
+    --muted:    #8E8E93;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    font-family: var(--font);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  /* ── Header ── */
+  .header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .avatar {
+    position: relative;
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #b8f0d0, #6fcf97);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+
+  .avatar-ring {
+    position: absolute; inset: -3px;
+    border-radius: 50%;
+    border: 2px solid rgba(111,207,151,.45);
+    animation: ring 2.8s ease-in-out infinite;
+  }
+
+  @keyframes ring {
+    0%,100% { transform: scale(1); opacity: .7; }
+    50%      { transform: scale(1.14); opacity: 0; }
+  }
+
+  .hd-name  { font-size: 15px; font-weight: 600; color: var(--ai-text); }
+  .hd-sub   { font-size: 11px; color: var(--green); margin-top: 1px; }
+
+  /* ── Feed ── */
+  .feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 14px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+
+  .feed::-webkit-scrollbar        { width: 3px; }
+  .feed::-webkit-scrollbar-thumb  { background: var(--border); border-radius: 2px; }
+
+  /* ── Bubbles ── */
+  .row { display: flex; gap: 8px; }
+  .row.user { flex-direction: row-reverse; }
+
+  .b-avatar {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #b8f0d0, #6fcf97);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0;
+    align-self: flex-end;
+  }
+
+  .bubble {
+    max-width: 78%;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 15px;
+    line-height: 1.55;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .row.ai   .bubble { background: var(--ai-bg);   color: var(--ai-text);   border-bottom-left-radius: var(--radius-sm); }
+  .row.user .bubble { background: var(--user-bg); color: var(--user-text); border-bottom-right-radius: var(--radius-sm); }
+
+  /* Fade-up animation */
+  .row { animation: fu .22s ease-out; }
+  @keyframes fu { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:none; } }
+
+  /* ── Typing dots ── */
+  .dots {
+    display: flex; gap: 4px;
+    padding: 11px 15px;
+    background: var(--ai-bg);
+    border-radius: var(--radius);
+    border-bottom-left-radius: var(--radius-sm);
+  }
+  .dots span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--muted);
+    animation: dot 1.1s ease-in-out infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: .18s; }
+  .dots span:nth-child(3) { animation-delay: .36s; }
+  @keyframes dot {
+    0%,80%,100% { transform: scale(.7); opacity: .45; }
+    40%         { transform: scale(1);  opacity: 1; }
+  }
+
+  /* ── Passport card ── */
+  .passport {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 4px 0 4px 34px;
+    animation: fu .3s ease-out;
+  }
+
+  .pp-title {
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .9px;
+    color: var(--muted); margin-bottom: 12px;
+  }
+
+  .pp-section { margin-bottom: 10px; }
+  .pp-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .tag {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+  }
+  .tag-s { background: #E1F0FF; color: #2F80ED; }
+  .tag-v { background: var(--ai-bg); color: #7a6652; }
+
+  .inv-btn {
+    display: block; width: 100%;
+    padding: 12px; margin-top: 12px;
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 12px;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background .18s, transform .12s;
+    font-family: var(--font);
+  }
+  .inv-btn:hover   { background: #1a6fd8; }
+  .inv-btn:active  { transform: scale(.97); }
+
+  /* ── Input bar ── */
+  .bar {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: flex-end; gap: 9px;
+  }
+
+  .inp-wrap {
+    flex: 1;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 22px;
+    display: flex; align-items: flex-end;
+    padding: 8px 13px;
+    transition: border-color .2s;
+  }
+  .inp-wrap:focus-within { border-color: var(--accent); }
+
+  textarea {
+    flex: 1; border: none; background: transparent;
+    font-family: var(--font); font-size: 15px;
+    color: var(--ai-text); resize: none; outline: none;
+    line-height: 1.5; max-height: 110px; overflow-y: auto;
+  }
+  textarea::placeholder { color: var(--muted); }
+
+  .sbtn {
+    width: 40px; height: 40px; flex-shrink: 0;
+    border-radius: 50%; background: var(--accent);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .18s, transform .12s;
+  }
+  .sbtn:hover   { background: #1a6fd8; }
+  .sbtn:active  { transform: scale(.9); }
+  .sbtn:disabled{ background: #c0bab4; cursor: default; }
+  .sbtn svg     { width: 17px; height: 17px; fill: #fff; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="header">
+    <div class="avatar">
+      <div class="avatar-ring"></div>
+      🌿
+    </div>
+    <div>
+      <div class="hd-name">BLAGO</div>
+      <div class="hd-sub" id="status">онлайн</div>
+    </div>
+  </div>
+
+  <div class="feed" id="feed">
+    <div class="row ai">
+      <div class="b-avatar">🌿</div>
+      <div class="bubble" id="greet">Привет! Я — твой помощник в мире BLAGO. Рад с тобой познакомиться. Давай начнём с простого: расскажи немного о себе 🙂</div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div class="inp-wrap">
+      <textarea id="inp" rows="1"
+        placeholder="Напиши о себе..."
+        oninput="grow(this)"
+        onkeydown="hotkey(event)"></textarea>
+    </div>
+    <button class="sbtn" id="sbtn" onclick="send()" title="Отправить">
+      <svg viewBox="0 0 24 24"><path d="M2 21L23 12 2 3v7l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// CONFIG — замени URL после деплоя своего HF Space
+// ════════════════════════════════════════════════════════════
+const SPACE_URL = "https://romanmaloev-blago-agent.hf.space";
+const API_URL   = `${SPACE_URL}/run/blago_api`;
+
+// ════════════════════════════════════════════════════════════
+// Telegram WebApp
+// ════════════════════════════════════════════════════════════
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  if (tg.colorScheme === "dark")
+    document.documentElement.setAttribute("data-theme", "dark");
+}
+
+// Авто-определение языка для приветствия по языку Telegram
+const tgLang = tg?.initDataUnsafe?.user?.language_code || navigator.language || "ru";
+if (!tgLang.startsWith("ru")) {
+  document.getElementById("greet").textContent =
+    "Hi! I'm your BLAGO assistant. Great to meet you. Let's start simple — tell me a bit about yourself 🙂";
+  document.getElementById("inp").placeholder = "Tell me about yourself...";
+  document.getElementById("status").textContent = "online";
+}
+
+// ════════════════════════════════════════════════════════════
+// State
+// ════════════════════════════════════════════════════════════
+let history = [];
+let busy    = false;
+let ppShown = false;
+
+// ════════════════════════════════════════════════════════════
+// UI helpers
+// ════════════════════════════════════════════════════════════
+function grow(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 110) + "px";
+}
+
+function hotkey(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+}
+
+function scroll() {
+  const f = document.getElementById("feed");
+  f.scrollTop = f.scrollHeight;
+}
+
+function esc(t) {
+  return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function addBubble(role, text) {
+  const feed = document.getElementById("feed");
+  const row  = document.createElement("div");
+  row.className = `row ${role}`;
+
+  if (role === "ai") {
+    row.innerHTML = `<div class="b-avatar">🌿</div><div class="bubble">${esc(text)}</div>`;
+    feed.appendChild(row);
+
+    // Проверяем паспорт
+    if (!ppShown && /паспорт|passport|суперсил|superpower/i.test(text)) {
+      ppShown = true;
+      setTimeout(() => buildPassport(text, feed), 350);
+    }
+  } else {
+    row.innerHTML = `<div class="bubble">${esc(text)}</div>`;
+    feed.appendChild(row);
+  }
+  scroll();
+}
+
+function showTyping() {
+  const feed = document.getElementById("feed");
+  const el   = document.createElement("div");
+  el.className = "row ai"; el.id = "typing";
+  el.innerHTML = `<div class="b-avatar">🌿</div><div class="dots"><span></span><span></span><span></span></div>`;
+  feed.appendChild(el);
+  scroll();
+}
+
+function hideTyping() { document.getElementById("typing")?.remove(); }
+
+function setStatus(s) { document.getElementById("status").textContent = s; }
+
+// ════════════════════════════════════════════════════════════
+// Passport builder
+// ════════════════════════════════════════════════════════════
+function buildPassport(text, feed) {
+  // Ищем теги вида [навык:X] / [skill:X] / [ценность:X] / [value:X]
+  const skills = [...text.matchAll(/\[(?:навык|skill):([^\]]+)\]/gi)].map(m => m[1]);
+  const values = [...text.matchAll(/\[(?:ценность|value):([^\]]+)\]/gi)].map(m => m[1]);
+
+  if (!skills.length && !values.length) return;
+
+  const card = document.createElement("div");
+  card.className = "passport";
+  card.innerHTML = `
+    <div class="pp-title">🌿 Паспорт БЛАГО / BLAGO Passport</div>
+    ${skills.length ? `
+      <div class="pp-section">
+        <div class="pp-label">Суперсилы / Superpowers</div>
+        <div class="tags">${skills.map(s=>`<span class="tag tag-s">${esc(s)}</span>`).join("")}</div>
+      </div>` : ""}
+    ${values.length ? `
+      <div class="pp-section">
+        <div class="pp-label">Ценности / Values</div>
+        <div class="tags">${values.map(v=>`<span class="tag tag-v">${esc(v)}</span>`).join("")}</div>
+      </div>` : ""}
+    <button class="inv-btn" onclick="invite()">
+      Пригласить в BLAGO → / Invite to BLAGO →
+    </button>
+  `;
+  feed.appendChild(card);
+  scroll();
+}
+
+function invite() {
+  const msg = tgLang.startsWith("ru")
+    ? "Функция приглашений скоро появится. Ты будешь первым 🌿"
+    : "Invite feature coming soon. You'll be the first 🌿";
+  tg ? tg.showAlert(msg) : alert(msg);
+}
+
+// ════════════════════════════════════════════════════════════
+// Send message
+// ════════════════════════════════════════════════════════════
+async function send() {
+  const inp  = document.getElementById("inp");
+  const text = inp.value.trim();
+  if (!text || busy) return;
+
+  inp.value = ""; grow(inp);
+  addBubble("user", text);
+
+  busy = true;
+  document.getElementById("sbtn").disabled = true;
+  setStatus(tgLang.startsWith("ru") ? "печатает..." : "typing...");
+  showTyping();
+
+  try {
+    // Gradio /run/<api_name> принимает {"data": [payload]}
+    const payload = { message: text, history: history };
+    const res = await fetch(API_URL, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ data: [payload] }),
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+
+    // Gradio возвращает { data: [result] }
+    const result = json.data?.[0] ?? json;
+    const reply  = result?.reply || result?.error || "...";
+
+    history.push([text, reply]);
+    if (history.length > 20) history.shift();
+
+    hideTyping();
+    addBubble("ai", reply);
+
+  } catch (err) {
+    console.error(err);
+    hideTyping();
+    const errMsg = tgLang.startsWith("ru")
+      ? "Не удалось подключиться. Попробуй ещё раз."
+      : "Connection failed. Please try again.";
+    addBubble("ai", errMsg);
+  } finally {
+    busy = false;
+    document.getElementById("sbtn").disabled = false;
+    setStatus(tgLang.startsWith("ru") ? "онлайн" : "online");
+  }
+}
+</script>
+</body>
+</html>
